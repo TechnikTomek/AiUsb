@@ -216,6 +216,17 @@ function findBin(dir, exe) {
   return null;
 }
 
+// Copies a folder that lives inside the packaged app (app.asar).
+// fs.cpSync cannot read from asar archives, so copy file by file.
+function copyTree(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const a = path.join(src, e.name), b = path.join(dst, e.name);
+    if (e.isDirectory()) copyTree(a, b);
+    else fs.writeFileSync(b, fs.readFileSync(a));
+  }
+}
+
 // ---------------------------------------------------------------- install
 let abort = null;
 
@@ -284,12 +295,11 @@ async function install(opts) {
   // 4. launchers + chat UI
   step('launch', 'run');
   const kit = path.join(__dirname, 'usb');
-  fs.cpSync(path.join(kit, 'ui'), path.join(base, 'ui'), { recursive: true });
-  fs.copyFileSync(path.join(kit, 'icon.ico'), path.join(base, 'icon.ico'));
-  fs.copyFileSync(path.join(kit, 'icon.png'), path.join(base, 'icon.png'));
-  if (platforms.includes('mac')) fs.copyFileSync(path.join(kit, 'start-mac.command'), path.join(root, 'Start AiUsb (Mac).command'));
+  copyTree(path.join(kit, 'ui'), path.join(base, 'ui'));
+  for (const f of ['icon.ico', 'icon.png']) fs.writeFileSync(path.join(base, f), fs.readFileSync(path.join(kit, f)));
+  if (platforms.includes('mac')) fs.writeFileSync(path.join(root, 'Start AiUsb (Mac).command'), fs.readFileSync(path.join(kit, 'start-mac.command')), { mode: 0o755 });
   if (platforms.includes('win')) {
-    fs.copyFileSync(path.join(kit, 'start-win.bat'), path.join(root, 'Start AiUsb (Windows).bat'));
+    fs.writeFileSync(path.join(root, 'Start AiUsb (Windows).bat'), fs.readFileSync(path.join(kit, 'start-win.bat')));
     fs.writeFileSync(path.join(base, 'launch.ps1'), '﻿' + fs.readFileSync(path.join(kit, 'launch.ps1'), 'utf8').replace(/\r?\n/g, '\r\n'));
   }
   fs.writeFileSync(path.join(root, 'Czytaj mnie.txt'), fs.readFileSync(path.join(kit, 'readme.txt'), 'utf8').replace(/\r?\n/g, '\r\n'));

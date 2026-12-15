@@ -1,6 +1,6 @@
 {
   "name": "aiusb",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "AiUsb – Twoje AI na pendrivie (Qwen, Gemma, Llama) dla Windows i macOS",
   "main": "src/main.js",
   "scripts": {
