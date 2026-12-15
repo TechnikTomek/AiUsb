@@ -1,0 +1,88 @@
+{
+  "name": "aiusb",
+  "version": "1.0.0",
+  "description": "AiUsb – Twoje AI na pendrivie (Qwen, Gemma, Llama) dla Windows i macOS",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "AIUSB_DEMO=1 electron .",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "author": "AiUsb",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "png-to-ico": "^2.1.8",
+    "resedit": "^2.0.3"
+  },
+  "productName": "AiUsb",
+  "build": {
+    "appId": "app.aiusb.formatter",
+    "productName": "AiUsb",
+    "files": [
+      "src/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "artifactName": "AiUsb-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "identity": "-"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "AiUsb-Setup.${ext}"
+    },
+    "afterPack": "build/afterPack.js",
+    "dmg": {
+      "artifactName": "AiUsb-mac.${ext}"
+    }
+  },
+  "dependencies": {
+    "extract-zip": "^2.0.1",
+    "tar": "^7.5.24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TechnikTomek/AiUsb.git"
+  },
+  "homepage": "https://techniktomek.github.io/AiUsb/"
+}

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>AiUsb</title>
+<style>
+:root{--txt:#f4f7ff;--mut:rgba(235,240,255,.62);--line:rgba(255,255,255,.16);--a1:#7ef0ff;--a2:#a99bff;--a3:#f39bff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable","Segoe UI",Inter,system-ui,sans-serif;color:var(--txt);background:#070a1a;overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+.bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+.bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.75;animation:float 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:560px;height:560px;background:#3b5bff;left:-140px;top:-160px}
+.bg i:nth-child(2){width:520px;height:520px;background:#b44cff;right:-140px;top:40px;animation-duration:22s}
+.bg i:nth-child(3){width:480px;height:480px;background:#00d4c8;left:30%;bottom:-260px;animation-duration:26s}
+.bg i:nth-child(4){width:280px;height:280px;background:#ff5fa2;left:55%;top:32%;opacity:.4;animation-duration:15s}
+@keyframes float{to{transform:translate(60px,40px) scale(1.15)}}
+.glass{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08));
+  backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border-radius:24px;
+  box-shadow:0 20px 50px -12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,rgba(255,255,255,.6),rgba(255,255,255,.08) 35%,rgba(255,255,255,.02) 60%,rgba(255,255,255,.35));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+
+.app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:56px 1fr;padding:0 20px 20px}
+.titlebar{-webkit-app-region:drag;display:flex;align-items:center;gap:12px;padding-left:76px}
+.win .titlebar{padding-left:4px}
+.logo{width:30px;height:30px}
+.brand{font-weight:750;font-size:18px;letter-spacing:.2px}
+.brand b{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;color:transparent}
+.chip{font-size:11px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.1);color:var(--mut);border:1px solid var(--line)}
+
+.main{display:grid;grid-template-columns:380px 1fr;gap:16px;min-height:0}
+.panel{padding:20px;display:flex;flex-direction:column;min-height:0}
+h2{font-size:18px;font-weight:680;letter-spacing:-.2px;display:flex;align-items:center}
+.sub{color:var(--mut);font-size:12.5px;margin-top:4px}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:800;margin-right:9px;flex:none;
+  background:linear-gradient(135deg,var(--a1),var(--a2));color:#0b1030;box-shadow:0 4px 12px rgba(126,240,255,.35)}
+.iconbtn{-webkit-app-region:no-drag;width:40px;height:40px;border-radius:14px;border:0;cursor:pointer;display:grid;place-items:center;color:#fff}
+.iconbtn svg{width:19px;height:19px}
+.spin svg{animation:rot .9s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+
+.list{display:flex;flex-direction:column;gap:11px;overflow:auto;padding:4px;margin:-4px}
+.drive{display:flex;align-items:center;gap:14px;padding:13px 14px;border-radius:20px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.3),background .25s}
+.drive:hover{transform:translateY(-2px)}
+.sel{background:linear-gradient(135deg,rgba(110,231,255,.28),rgba(167,139,250,.18))!important;box-shadow:0 0 0 1.5px rgba(140,220,255,.8),0 18px 40px -10px rgba(80,160,255,.55),inset 0 1px 0 rgba(255,255,255,.5)!important}
+.dicon{width:52px;height:52px;flex:none;position:relative}
+.badge{position:absolute;right:-8px;bottom:-4px;font-size:8.5px;font-weight:800;padding:3px 6px;border-radius:8px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 10px rgba(0,0,0,.35);letter-spacing:.3px}
+.dinfo{flex:1;min-width:0}
+.dname{font-weight:640;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dmeta{color:var(--mut);font-size:11.5px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}
+.dmeta span{padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.08)}
+.dsize{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:14px}
+
+.right{min-width:0;display:grid;grid-template-rows:auto 1fr auto;gap:16px;min-height:0}
+.systems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.sys{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:20px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+.sys:hover{transform:translateY(-2px)}
+.sys svg{width:44px;height:44px;flex:none}
+.sys>div{min-width:0}.sys b{font-size:15px;display:block}.sys small{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;overflow:auto;padding:4px;margin:10px -4px -4px;align-content:start}
+.model{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:19px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+.model:hover{transform:translateY(-2px)}
+.micon{width:44px;height:44px;flex:none}
+.mtxt{flex:1;min-width:0}
+.mtxt b{font-size:14.5px;display:flex;align-items:center;gap:7px}
+.mtxt p{font-size:11.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:99px;color:#0b1030;background:linear-gradient(90deg,var(--a1),var(--a2))}
+.msize{text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.msize small{display:block;font-size:10.5px;color:var(--mut);font-weight:500;margin-top:2px}
+.check{width:22px;height:22px;border-radius:8px;border:1.5px solid rgba(255,255,255,.4);flex:none;display:grid;place-items:center}
+.sel .check{border-color:transparent;background:linear-gradient(135deg,var(--a1),var(--a2))}
+.sel .check::after{content:"";width:10px;height:6px;border:2.5px solid #0b1030;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:center;padding:16px 18px}
+.cap{font-size:12.5px;color:var(--mut);display:flex;justify-content:space-between;margin-bottom:8px}
+.cap b{color:#fff}
+.bar{height:12px;border-radius:99px;background:rgba(0,0,0,.25);box-shadow:inset 0 1px 2px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));box-shadow:inset 0 1px 0 rgba(255,255,255,.6);transition:width .5s cubic-bezier(.2,1,.3,1)}
+.bar.over i{background:linear-gradient(90deg,#ff9a8b,#ff3d71)}
+.opts{display:flex;gap:16px;margin-top:12px;align-items:center;font-size:13px;color:var(--mut)}
+.tog{display:flex;align-items:center;gap:9px;cursor:pointer}
+.sw{width:42px;height:25px;border-radius:99px;background:rgba(255,255,255,.15);position:relative;transition:background .3s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.sw::after{content:"";position:absolute;top:2.5px;left:2.5px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:left .3s cubic-bezier(.3,1.4,.5,1)}
+.on .sw{background:linear-gradient(90deg,var(--a1),var(--a2))}.on .sw::after{left:19.5px}
+.input{-webkit-app-region:no-drag;border:0;outline:0;color:#fff;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:11px;width:110px;
+  background:rgba(0,0,0,.2);box-shadow:inset 0 1px 2px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.12)}
+.go{-webkit-app-region:no-drag;border:0;cursor:pointer;width:100%;padding:18px;border-radius:20px;font:inherit;font-size:16.5px;font-weight:750;color:#071028;
+  background:linear-gradient(135deg,#7ef0ff,#a99bff 60%,#f39bff);box-shadow:0 16px 36px -8px rgba(120,150,255,.7),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 6px rgba(80,40,160,.25);
+  display:flex;gap:10px;align-items:center;justify-content:center;transition:transform .2s,filter .2s;position:relative;overflow:hidden}
+.go::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-20deg);animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.go:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.go:disabled{filter:grayscale(.85) brightness(.65);cursor:not-allowed;transform:none}.go:disabled::after{display:none}
+.go svg{width:21px;height:21px}
+.hint{font-size:11.5px;color:var(--mut);text-align:center;margin-top:8px}
+
+.ov{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(5,8,25,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .3s}
+.ov.show{opacity:1;pointer-events:auto}
+.modal{width:500px;padding:30px;text-align:center;transform:scale(.9) translateY(10px);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+.ov.show .modal{transform:none}
+.modal h3{font-size:21px;margin:14px 0 8px}
+.modal p{color:var(--mut);font-size:14px;line-height:1.5}.modal p b{color:#fff}
+.mbtns{display:flex;gap:12px;margin-top:22px}
+.btn{flex:1;border:0;font:inherit;font-weight:650;font-size:15px;padding:14px;border-radius:16px;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12)}
+.btn.red{background:linear-gradient(135deg,#ff6b8b,#ff3d71);box-shadow:0 12px 26px -8px rgba(255,61,113,.7),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn.pri{color:#071028;background:linear-gradient(135deg,#7ef0ff,#a99bff 60%,#f39bff);box-shadow:0 12px 26px -8px rgba(120,150,255,.7),inset 0 1px 0 rgba(255,255,255,.8)}
+.bigicon{width:80px;height:80px;margin:0 auto;display:block}
+.ring{width:132px;height:132px;margin:0 auto;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .pct{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:780;font-variant-numeric:tabular-nums}
+.steps{text-align:left;margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.st{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px;transition:background .3s}
+.st .ic{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.25)}
+.st.run{background:rgba(126,240,255,.12)}.st.run .ic{border-color:var(--a1);border-top-color:transparent;animation:rot .8s linear infinite}
+.st.done .ic{border:0;background:linear-gradient(135deg,#5ef2b0,#2dd4bf)}.st.done .ic::after{content:"";width:8px;height:5px;border:2px solid #05261c;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.st .t{flex:1}.st .r{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.st.done .r{color:#8ff0c6}
+.done-files{margin-top:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.df{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:15px;background:rgba(255,255,255,.07);font-size:13.5px}
+.df svg{width:28px;height:28px;flex:none}
+.df small{display:block;color:var(--mut);font-size:11.5px}
+.err{color:#ffb3c2!important;font-size:13px!important;word-break:break-word}
+.chk path{stroke-dasharray:60;stroke-dashoffset:60;animation:draw .7s .2s ease forwards}@keyframes draw{to{stroke-dashoffset:0}}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:9px}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i><i></i></div>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".32"/></linearGradient>
+    <linearGradient id="gEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>
+    <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f6ff"/><stop offset=".5" stop-color="#9aa6c4"/><stop offset="1" stop-color="#dfe5f5"/></linearGradient>
+    <linearGradient id="gAcc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ef0ff"/><stop offset="1" stop-color="#b48cff"/></linearGradient>
+    <linearGradient id="gRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ef0ff"/><stop offset=".6" stop-color="#a99bff"/><stop offset="1" stop-color="#f39bff"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+  </defs>
+  <symbol id="logoSym" viewBox="0 0 64 64">
+    <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#gAcc)"/><rect x="2" y="2" width="60" height="30" rx="18" fill="#fff" opacity=".25"/>
+    <rect x="22" y="9" width="20" height="13" rx="3" fill="url(#gMetal)"/><rect x="26" y="13" width="4" height="4" rx="1" fill="#5b6488"/><rect x="34" y="13" width="4" height="4" rx="1" fill="#5b6488"/>
+    <rect x="16" y="21" width="32" height="35" rx="9" fill="#0d1440" opacity=".55"/><rect x="16" y="21" width="32" height="35" rx="9" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>
+    <circle cx="32" cy="40" r="5" fill="#7ef0ff"/><circle cx="32" cy="40" r="9" fill="none" stroke="#7ef0ff" stroke-opacity=".5" stroke-width="1.5"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <div class="titlebar">
+    <svg class="logo" viewBox="0 0 64 64"><use href="#logoSym"/></svg>
+    <div class="brand">Ai<b>Usb</b></div>
+    <span class="chip">Twoje AI na pendrivie</span>
+  </div>
+
+  <div class="main">
+    <section class="glass panel">
+      <div class="head">
+        <div><h2><span class="step">1</span>Wybierz pendrive</h2><div class="sub" id="count">Szukam dysków USB…</div></div>
+        <button class="iconbtn glass" id="refresh" title="Odśwież"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <div class="right">
+      <section class="glass panel" style="padding-bottom:18px">
+        <h2><span class="step">2</span>Na jakim komputerze odpalisz AI?</h2>
+        <div class="systems" id="systems"></div>
+      </section>
+
+      <section class="glass panel">
+        <div style="display:flex;justify-content:space-between;align-items:end">
+          <div><h2><span class="step">3</span>Wybierz modele AI</h2><div class="sub">Możesz zaznaczyć kilka — przełączysz je w czacie.</div></div>
+          <div class="sub" id="selcount"></div>
+        </div>
+        <div class="models" id="models"></div>
+      </section>
+
+      <section class="glass bottom">
+        <div>
+          <div class="cap"><span>Zajętość pendrive’a</span><span id="captxt">—</span></div>
+          <div class="bar" id="bar"><i></i></div>
+          <div class="opts">
+            <div class="tog on" id="fmt"><div class="sw"></div>Formatuj do exFAT</div>
+            <span>Nazwa</span><input class="input" id="label" maxlength="11" value="AIUSB" spellcheck="false">
+          </div>
+        </div>
+        <div>
+          <button class="go" id="go" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span id="goTxt">Stwórz AiUsb</span></button>
+          <div class="hint" id="hint">Wybierz pendrive i co najmniej jeden model</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov"><div class="glass modal" id="modal"></div></div>
+
+<script>
+const params=new URLSearchParams(location.search);
+const platform=params.get('platform')||'darwin';
+if(platform==='win32') document.body.classList.add('win');
+const $=id=>document.getElementById(id);
+
+// Browser preview fallback (used for screenshots / the website)
+const CATALOG=[
+ {id:'qwen3-4b',family:'Qwen',name:'Qwen3 4B',size:2.50,ram:8,desc:'Szybki i bystry, myśli przed odpowiedzią',tag:'Polecany'},
+ {id:'qwen3-8b',family:'Qwen',name:'Qwen3 8B',size:5.03,ram:16,desc:'Mocniejszy Qwen do trudniejszych zadań'},
+ {id:'qwen25-1.5b',family:'Qwen',name:'Qwen2.5 1.5B',size:1.12,ram:4,desc:'Malutki, działa nawet na słabym laptopie'},
+ {id:'gemma3-1b',family:'Gemma',name:'Gemma 3 1B',size:0.81,ram:4,desc:'Najlżejszy model Google'},
+ {id:'gemma3-4b',family:'Gemma',name:'Gemma 3 4B',size:2.49,ram:8,desc:'Świetny po polsku, uniwersalny',tag:'Polecany'},
+ {id:'gemma3-12b',family:'Gemma',name:'Gemma 3 12B',size:7.30,ram:16,desc:'Duża Gemma — jakość blisko chmury'},
+ {id:'llama32-3b',family:'Llama',name:'Llama 3.2 3B',size:2.02,ram:8,desc:'Model Meta, lekki i szybki'},
+ {id:'phi4-mini',family:'Phi',name:'Phi-4 mini',size:2.49,ram:8,desc:'Microsoft — dobry w matmie i kodzie'},
+ {id:'mistral-7b',family:'Mistral',name:'Mistral 7B v0.3',size:4.37,ram:16,desc:'Klasyk z Francji'},
+ {id:'bielik-11b',family:'Bielik',name:'Bielik 11B v2.3',size:6.72,ram:16,desc:'Polski model od SpeakLeash 🇵🇱'}];
+let demoStep=()=>{}, demoAbort=false;
+const api=window.aiusb||{
+  list:async()=>{await new Promise(r=>setTimeout(r,300));const w=platform==='win32';return[
+    {id:w?'2':'disk4',name:'Kingston DataTraveler Exodia',vendor:'Kingston',size:64023257088,mounts:[w?'E:':'KINGSTON'],fs:'FAT32'},
+    {id:w?'3':'disk5',name:'SanDisk Ultra Flair',vendor:'SanDisk',size:128043712512,mounts:[w?'F:':'SANDISK'],fs:'NTFS'},
+    {id:w?'4':'disk6',name:'Samsung BAR Plus',vendor:'Samsung',size:256060514304,mounts:[w?'G:':'BAR PLUS'],fs:'exFAT'},
+    {id:w?'5':'disk7',name:'Goodram UME3',vendor:'Goodram',size:32015679488,mounts:[w?'H:':'GOODRAM'],fs:'FAT32'}]},
+  models:async()=>CATALOG,
+  onStep:(cb)=>{demoStep=cb},
+  cancel:async()=>{demoAbort=true},
+  open:async()=>{},
+  install:async(o)=>{demoAbort=false;const sp=Number(params.get('speed')||1);
+    const tick=async(id,total,ms)=>{demoStep({id,state:'run'});for(let d=0;d<=total;d+=total/25){if(demoAbort)throw new Error('Anulowano');demoStep({id,state:'run',done:d,total});await new Promise(r=>setTimeout(r,ms/25/sp))}demoStep({id,state:'done'})};
+    if(o.format)await tick('format',1,900);await tick('engine',o.platforms.length*38e6,1200);
+    for(const m of o.models)await tick('model:'+m,CATALOG.find(c=>c.id===m).size*1e9,1600);await tick('launch',1,500);return{root:''}},
+};
+
+const BRANDS={kingston:['KINGSTON','#e3262f','#ff6b6b'],sandisk:['SanDisk','#e2231a','#ff8a5c'],samsung:['SAMSUNG','#1428a0','#4f7bff'],lexar:['Lexar','#222','#666'],
+ toshiba:['TOSHIBA','#e60012','#ff6b81'],kioxia:['KIOXIA','#8a96b8','#c9d2ea'],pny:['PNY','#d9a400','#ffe27a'],verbatim:['Verbatim','#0055a5','#3aa0ff'],
+ transcend:['Transcend','#d7182a','#ff5d6e'],corsair:['CORSAIR','#333','#ffd000'],patriot:['Patriot','#b71c1c','#ff5252'],goodram:['GOODRAM','#00a651','#5fe39a'],
+ adata:['ADATA','#d6001c','#ff4f6a'],'silicon power':['SP','#00a0e9','#6fd3ff'],intenso:['intenso','#ec6608','#ffa35c'],hp:['HP','#0096d6','#5fd0ff'],lacie:['LaCie','#ff8c00','#ffc26b']};
+const FAM={Qwen:['#5b4bff','#b4a6ff','Q'],Gemma:['#1a73e8','#8fd3ff','✦'],Llama:['#0668e1','#6fb2ff','L'],Phi:['#00a4ef','#9ff0ff','φ'],Mistral:['#fa520f','#ffc25f','M'],Bielik:['#dc143c','#ffd0d8','B']};
+const brandOf=d=>{const s=(d.vendor+' '+d.name).toLowerCase();for(const k in BRANDS)if(s.includes(k))return BRANDS[k];return['USB','#6b7bff','#b48cff']};
+const fmt=b=>{const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1000&&i<4){b/=1000;i++}return(b>=100?b.toFixed(0):b.toFixed(1)).replace(/\.0$/,'')+' '+u[i]};
+
+function stickIcon([,c1,c2],i){return`<svg viewBox="0 0 64 64" style="overflow:visible"><defs><linearGradient id="b${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c1}"/></linearGradient></defs>
+  <ellipse cx="32" cy="58" rx="20" ry="4" fill="#000" opacity=".35" filter="url(#soft)"/><rect x="22" y="3" width="20" height="16" rx="3" fill="url(#gMetal)"/>
+  <rect x="26" y="8" width="4" height="4" rx="1" fill="#4b5578"/><rect x="34" y="8" width="4" height="4" rx="1" fill="#4b5578"/>
+  <rect x="14" y="16" width="36" height="40" rx="11" fill="url(#b${i})" opacity=".9"/><rect x="14" y="16" width="36" height="40" rx="11" fill="url(#gBody)"/>
+  <path d="M20 20h24a7 7 0 0 1 7 7v3c-8 4-30 4-38 0v-3a7 7 0 0 1 7-7z" fill="#fff" opacity=".35"/>
+  <rect x="14" y="16" width="36" height="40" rx="11" fill="none" stroke="url(#gEdge)" stroke-width="1.4"/>
+  <circle cx="32" cy="44" r="3.2" fill="#fff" opacity=".9"/><circle cx="32" cy="44" r="6.5" fill="none" stroke="#fff" stroke-opacity=".45"/></svg>`}
+function glassTile(c1,c2,inner,id){return`<svg viewBox="0 0 48 48"><defs><linearGradient id="t${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c1}"/></linearGradient></defs>
+  <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#t${id})"/><path d="M2 16a14 14 0 0 1 14-14h16a14 14 0 0 1 14 14v4c-12 5-32 5-44 0z" fill="#fff" opacity=".3"/>
+  <rect x="2.5" y="2.5" width="43" height="43" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".55"/>${inner}</svg>`}
+const SYS=[
+ {id:'win',name:'Windows',small:'10 / 11 · x64',icon:glassTile('#0063d1','#59c3ff','<g fill="#fff"><rect x="13" y="13" width="10" height="10" rx="2"/><rect x="25" y="13" width="10" height="10" rx="2" opacity=".85"/><rect x="13" y="25" width="10" height="10" rx="2" opacity=".85"/><rect x="25" y="25" width="10" height="10" rx="2" opacity=".7"/></g>','w')},
+ {id:'mac',name:'macOS',small:'Apple Silicon M1–M4',icon:glassTile('#3a3a4a','#c8cbe0','<text x="24" y="32" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="system-ui">⌘</text>','m')},
+ {id:'both',name:'Oba',small:'Windows + Mac',icon:glassTile('#7b4bff','#7ef0ff','<g fill="#fff"><rect x="11" y="14" width="8" height="8" rx="2"/><rect x="21" y="14" width="8" height="8" rx="2" opacity=".85"/><rect x="11" y="24" width="8" height="8" rx="2" opacity=".85"/><rect x="21" y="24" width="8" height="8" rx="2" opacity=".7"/></g><text x="34" y="35" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="system-ui">⌘</text>','b')}];
+
+let drives=[],models=[],sel=null,sys=platform==='win32'?'win':'mac',chosen=new Set(['qwen3-4b','gemma3-4b']),doFormat=true;
+
+function render(){
+  // drives
+  $('count').textContent=drives.length?`Znaleziono ${drives.length} · kliknij, aby wybrać`:'Brak pendrive’ów — podłącz i odśwież';
+  $('list').innerHTML=drives.length?drives.map((d,i)=>{const b=brandOf(d);return`<div class="glass drive ${sel===d.id?'sel':''}" data-id="${d.id}">
+    <div class="dicon">${stickIcon(b,i)}<span class="badge" style="background:linear-gradient(135deg,${b[2]},${b[1]})">${b[0]}</span></div>
+    <div class="dinfo"><div class="dname">${d.name}</div><div class="dmeta">${(d.mounts||[]).map(m=>`<span>${m}</span>`).join('')}${d.fs?`<span>${d.fs}</span>`:''}</div></div>
+    <div class="dsize">${fmt(d.size)}</div></div>`}).join(''):`<div class="empty"><div><div style="width:84px;margin:0 auto 10px">${stickIcon(['','#6b7bff','#b48cff'],'e')}</div>Podłącz pendrive</div></div>`;
+  $('list').querySelectorAll('.drive').forEach(el=>el.onclick=()=>{sel=el.dataset.id;render()});
+  // systems
+  $('systems').innerHTML=SYS.map(s=>`<div class="glass sys ${sys===s.id?'sel':''}" data-id="${s.id}">${s.icon}<div><b>${s.name}</b><small>${s.small}</small></div></div>`).join('');
+  $('systems').querySelectorAll('.sys').forEach(el=>el.onclick=()=>{sys=el.dataset.id;render()});
+  // models
+  $('models').innerHTML=models.map(m=>{const f=FAM[m.family]||['#666','#aaa','?'];return`<div class="glass model ${chosen.has(m.id)?'sel':''}" data-id="${m.id}">
+    <div class="micon">${glassTile(f[0],f[1],`<text x="24" y="31.5" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="system-ui">${f[2]}</text>`,m.id)}</div>
+    <div class="mtxt"><b>${m.name}${m.tag?`<span class="tag">${m.tag}</span>`:''}</b><p>${m.desc}</p></div>
+    <div class="msize">${m.size.toFixed(1)} GB<small>RAM ${m.ram} GB+</small></div><div class="check"></div></div>`}).join('');
+  $('models').querySelectorAll('.model').forEach(el=>el.onclick=()=>{const id=el.dataset.id;chosen.has(id)?chosen.delete(id):chosen.add(id);render()});
+  $('selcount').textContent=chosen.size?`Wybrano: ${chosen.size}`:'';
+  // capacity
+  const d=drives.find(x=>x.id===sel);
+  const need=[...chosen].reduce((s,id)=>s+(models.find(m=>m.id===id)?.size||0)*1e9,0)+(sys==='both'?0.14e9:0.08e9);
+  const pct=d?need/d.size*100:0;
+  $('bar').querySelector('i').style.width=Math.min(100,pct)+'%';
+  $('bar').classList.toggle('over',!!d&&need>d.size);
+  $('captxt').innerHTML=d?`<b>${fmt(need)}</b> z ${fmt(d.size)}`:`<b>${fmt(need)}</b> potrzebne`;
+  $('fmt').classList.toggle('on',doFormat);
+  const ok=d&&chosen.size&&need<=d.size;
+  $('go').disabled=!ok;
+  $('hint').textContent=!d?'Wybierz pendrive z listy':!chosen.size?'Zaznacz co najmniej jeden model':need>d.size?'Za mało miejsca — odznacz jakiś model':doFormat?'Pendrive zostanie wyczyszczony i sformatowany do exFAT':'Pliki zostaną dograne bez formatowania';
+}
+$('fmt').onclick=()=>{doFormat=!doFormat;render()};
+$('label').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9 _-]/g,'')};
+
+async function refresh(){
+  $('refresh').classList.add('spin');
+  try{drives=await api.list()}catch(e){drives=[];$('count').textContent='Błąd: '+e.message}
+  if(!drives.find(d=>d.id===sel))sel=drives[0]?.id||null;
+  setTimeout(()=>$('refresh').classList.remove('spin'),300);render();
+}
+$('refresh').onclick=refresh;
+
+const ov=$('ov'),modal=$('modal');
+const show=h=>{modal.innerHTML=h;ov.classList.add('show')},hide=()=>ov.classList.remove('show');
+const warnIcon=`<svg class="bigicon" viewBox="0 0 84 84"><defs><linearGradient id="wr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#ff3d71"/></linearGradient></defs>
+  <rect x="4" y="4" width="76" height="76" rx="24" fill="url(#wr)"/><rect x="4" y="4" width="76" height="38" rx="24" fill="#fff" opacity=".25"/><rect x="4.5" y="4.5" width="75" height="75" rx="23.5" fill="none" stroke="#fff" stroke-opacity=".6"/>
+  <path d="M42 24v22" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="42" cy="58" r="4.5" fill="#fff"/></svg>`;
+const platforms=()=>sys==='both'?['win','mac']:[sys];
+
+$('go').onclick=()=>{
+  const d=drives.find(x=>x.id===sel);if(!d)return;
+  const names=[...chosen].map(id=>models.find(m=>m.id===id).name).join(', ');
+  show(`${doFormat?warnIcon:`<svg class="bigicon" viewBox="0 0 64 64"><use href="#logoSym"/></svg>`}
+    <h3>${doFormat?'Wyczyścić i stworzyć AiUsb?':'Stworzyć AiUsb?'}</h3>
+    <p>${doFormat?`Wszystkie dane na <b>${d.name}</b> (${fmt(d.size)}) zostaną <b>trwale usunięte</b>.<br>`:`Pliki trafią na <b>${d.name}</b>.<br>`}
+    System: <b>${SYS.find(s=>s.id===sys).name}</b> · Modele: <b>${names}</b></p>
+    <div class="mbtns"><button class="btn" id="no">Anuluj</button><button class="btn ${doFormat?'red':'pri'}" id="yes">${doFormat?'Formatuj i instaluj':'Instaluj'}</button></div>`);
+  $('no').onclick=hide;$('yes').onclick=()=>start(d);
+};
+
+async function start(d){
+  const ids=[...chosen];const pl=platforms();
+  const steps=[...(doFormat?[{id:'format',t:'Formatowanie do exFAT',w:2}]:[]),{id:'engine',t:`Silnik AI (llama.cpp) · ${pl.map(p=>p==='win'?'Windows':'macOS').join(' + ')}`,w:4},
+    ...ids.map(id=>{const m=models.find(x=>x.id===id);return{id:'model:'+id,t:`Model ${m.name}`,w:m.size*10}}),{id:'launch',t:'Czat i launchery',w:1}];
+  const W=steps.reduce((s,x)=>s+x.w,0),state={};
+  const C=2*Math.PI*56;
+  show(`<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/>
+    <circle id="arc" cx="66" cy="66" r="56" fill="none" stroke="url(#gRing)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset .3s"/></svg><div class="pct" id="pct">0%</div></div>
+    <h3 style="margin-top:12px">Tworzę Twój AiUsb…</h3>
+    <div class="steps">${steps.map(s=>`<div class="st" id="s-${s.id.replace(/[^a-z0-9]/gi,'_')}"><div class="ic"></div><div class="t">${s.t}</div><div class="r"></div></div>`).join('')}</div>
+    <div class="mbtns"><button class="btn" id="cancel">Anuluj</button></div>`);
+  $('cancel').onclick=()=>api.cancel();
+  api.onStep(ev=>{
+    state[ev.id]=ev.state==='done'?1:ev.total?Math.min(1,ev.done/ev.total):0;
+    const el=document.getElementById('s-'+ev.id.replace(/[^a-z0-9]/gi,'_'));if(!el)return;
+    el.className='st '+ev.state;
+    el.querySelector('.r').textContent=ev.state==='done'?'gotowe':ev.total>1e5?`${fmt(ev.done)} / ${fmt(ev.total)}`:'';
+    const p=steps.reduce((s,x)=>s+x.w*(state[x.id]||0),0)/W*100;
+    $('arc').style.strokeDashoffset=C*(1-p/100);$('pct').textContent=Math.floor(p)+'%';
+  });
+  try{
+    const res=await api.install({drive:d,label:$('label').value||'AIUSB',scheme:'MBR',format:doFormat,platforms:pl,models:ids});
+    $('arc').style.strokeDashoffset=0;$('pct').textContent='100%';
+    await new Promise(r=>setTimeout(r,400));
+    const fileIcon=(c1,c2,g,k)=>glassTile(c1,c2,`<text x="24" y="31" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="system-ui">${g}</text>`,'f'+k);
+    show(`<svg class="bigicon chk" viewBox="0 0 84 84"><rect x="4" y="4" width="76" height="76" rx="24" fill="url(#gRing)"/><rect x="4" y="4" width="76" height="38" rx="24" fill="#fff" opacity=".28"/>
+      <rect x="4.5" y="4.5" width="75" height="75" rx="23.5" fill="none" stroke="#fff" stroke-opacity=".6"/><path d="M26 43l11 11 21-24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3>Twój AiUsb jest gotowy!</h3><p>Podłącz pendrive do dowolnego komputera i kliknij dwukrotnie:</p>
+      <div class="done-files">
+        ${pl.includes('win')?`<div class="df">${fileIcon('#0063d1','#59c3ff','▶','w')}<div><b>Start AiUsb (Windows).bat</b><small>Odpala czat w przeglądarce, ikona w zasobniku</small></div></div>`:''}
+        ${pl.includes('mac')?`<div class="df">${fileIcon('#3a3a4a','#c8cbe0','▶','m')}<div><b>Start AiUsb (Mac).command</b><small>Odpala czat w przeglądarce, Mac z Apple Silicon</small></div></div>`:''}
+      </div>
+      <div class="mbtns">${res&&res.root?'<button class="btn" id="openusb">Pokaż pendrive</button>':''}<button class="btn pri" id="ok">Super!</button></div>`);
+    if($('openusb'))$('openusb').onclick=()=>api.open(res.root);
+  }catch(e){
+    show(`${warnIcon}<h3>${/Anulowano|abort/i.test(e.message)?'Anulowano':'Coś poszło nie tak'}</h3><p class="err">${String(e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'').replace(/</g,'&lt;')}</p>
+      <p style="margin-top:8px;font-size:12.5px">Pobrane już pliki zostaną wznowione przy kolejnej próbie.</p><div class="mbtns"><button class="btn" id="ok">Zamknij</button></div>`);
+  }
+  $('ok').onclick=()=>{hide();refresh()};
+}
+
+(async()=>{models=await api.models();render();refresh()})();
+</script>
+</body>
+</html>
