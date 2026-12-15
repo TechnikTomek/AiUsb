@@ -52,7 +52,13 @@ section{position:relative;padding:120px 22px;max-width:1180px;margin:0 auto}
 h1{font-size:clamp(46px,8vw,104px);line-height:.98;letter-spacing:-.045em;font-weight:820;margin:22px 0 20px}
 .lead{font-size:clamp(17px,2vw,21px);color:var(--mut);max-width:680px;line-height:1.5}
 .ctas{display:flex;gap:14px;margin-top:34px;flex-wrap:wrap;justify-content:center}
-.hero-shot{margin-top:70px;width:min(1080px,100%);perspective:1600px}
+.ostog{display:inline-flex;gap:4px;padding:5px;border-radius:18px;margin-top:54px}
+.ostog button{border:0;background:none;color:var(--mut);font:inherit;font-weight:700;font-size:15px;padding:11px 20px;border-radius:14px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .3s,color .3s}
+.ostog button.on{color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px -8px rgba(0,0,0,.5)}
+.ostog button:focus-visible{outline:2px solid var(--a1)}
+.ostog .gl{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:13px;color:#fff}
+img[data-win]{transition:opacity .35s}
+.hero-shot{margin-top:26px;width:min(1080px,100%);perspective:1600px}
 .hero-shot .frame{border-radius:26px;padding:10px;transform-origin:50% 0;transform:rotateX(22deg) scale(.9);transition:transform .1s linear;will-change:transform}
 .hero-shot img{width:100%;display:block;border-radius:18px}
 .floaty{position:absolute;padding:12px 16px;border-radius:18px;font-size:14px;display:flex;gap:10px;align-items:center;animation:bob 5s ease-in-out infinite}
@@ -147,8 +153,12 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:50px 20px 60px;
     <a class="btn big" id="heroDl" href="#pobierz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14"/></svg><span><span id="heroDlTxt">Pobierz AiUsb</span><small id="heroDlSub">Windows · macOS</small></span></a>
     <a class="btn big ghost" href="#jak">Zobacz jak działa</a>
   </div>
+  <div class="ostog glass rv" id="ostog" role="tablist" aria-label="System">
+    <button data-os="win" role="tab"><span class="gl" style="background:linear-gradient(135deg,#59c3ff,#0063d1)">⊞</span>Windows</button>
+    <button data-os="mac" role="tab"><span class="gl" style="background:linear-gradient(135deg,#c8cbe0,#3a3a4a)">⌘</span>macOS</button>
+  </div>
   <div class="hero-shot rv" style="position:relative">
-    <div class="frame glass" id="heroFrame"><img src="img/darwin-app.png" alt="Aplikacja AiUsb — wybór pendrive'a, systemu i modeli AI"></div>
+    <div class="frame glass" id="heroFrame"><img src="img/win32-app.png" data-win="img/win32-app.png" data-mac="img/darwin-app.png" alt="Aplikacja AiUsb — wybór pendrive'a, systemu i modeli AI"></div>
     <div class="floaty glass" style="left:-30px;top:30%"><span style="font-size:26px">🔒</span><div><b>100% prywatne</b><small>nic nie wychodzi z komputera</small></div></div>
     <div class="floaty glass" style="right:-24px;top:58%;animation-delay:-2s"><span style="font-size:26px">⚡</span><div><b>Jeden klik</b><small>Start AiUsb → czat</small></div></div>
   </div>
@@ -174,10 +184,10 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:50px 20px 60px;
     <div data-img="3"><div class="kicker">Gotowe</div><h3>Pendrive, który myśli.</h3><p>Na pendrivie lądują dwa pliki: <b>Start AiUsb (Windows).bat</b> i <b>Start AiUsb (Mac).command</b>. Dwuklik — i czat się otwiera.</p></div>
   </div>
   <div class="stage"><div class="glass"><div class="imgs">
-    <img class="on" src="img/darwin-app.png" alt="Wybór pendrive'a i modeli">
-    <img src="img/win32-confirm.png" alt="Potwierdzenie formatowania">
-    <img src="img/darwin-progress.png" alt="Postęp instalacji">
-    <img src="img/win32-done.png" alt="Gotowe — pliki startowe">
+    <img class="on" src="img/win32-app.png" data-win="img/win32-app.png" data-mac="img/darwin-app.png" alt="Wybór pendrive'a i modeli">
+    <img src="img/win32-confirm.png" data-win="img/win32-confirm.png" data-mac="img/darwin-confirm.png" alt="Potwierdzenie formatowania">
+    <img src="img/win32-progress.png" data-win="img/win32-progress.png" data-mac="img/darwin-progress.png" alt="Postęp instalacji">
+    <img src="img/win32-done.png" data-win="img/win32-done.png" data-mac="img/darwin-done.png" alt="Gotowe — pliki startowe">
   </div></div></div>
 </section>
 
@@ -262,16 +272,21 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:50px 20px 60px;
 
 <script>
 // --- download links: point at the GitHub release (set REPO after creating the repository)
-const REPO = document.documentElement.dataset.repo || (location.hostname.endsWith('github.io') ? location.hostname.split('.')[0] + '/' + (location.pathname.split('/')[1] || 'AiUsb') : 'OWNER/AiUsb');
+const REPO = 'TechnikTomek/AiUsb';
 const rel = (f) => `https://github.com/${REPO}/releases/latest/download/${f}`;
 document.querySelectorAll('[data-dl]').forEach((a) => (a.href = rel(a.dataset.dl)));
 const isMac = /Mac/.test(navigator.platform) || /Mac OS/.test(navigator.userAgent);
-const isWin = /Win/.test(navigator.platform);
-if (isMac || isWin) {
-  document.getElementById('heroDl').href = rel(isMac ? 'AiUsb-mac.dmg' : 'AiUsb-Setup.exe');
-  document.getElementById('heroDlTxt').textContent = 'Pobierz dla ' + (isMac ? 'macOS' : 'Windows');
-  document.getElementById('heroDlSub').textContent = isMac ? 'Universal · .dmg' : 'Windows 10/11 · .exe';
+// --- Windows / macOS switch: screenshots + hero download follow the chosen system
+function setOS(os) {
+  document.querySelectorAll('#ostog button').forEach((b) => { const on = b.dataset.os === os; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.querySelectorAll('img[data-win]').forEach((im) => { const src = im.dataset[os]; if (im.getAttribute('src') !== src) im.src = src; });
+  const mac = os === 'mac';
+  document.getElementById('heroDl').href = rel(mac ? 'AiUsb-mac.dmg' : 'AiUsb-Setup.exe');
+  document.getElementById('heroDlTxt').textContent = 'Pobierz dla ' + (mac ? 'macOS' : 'Windows');
+  document.getElementById('heroDlSub').textContent = mac ? 'Universal · .dmg' : 'Windows 10/11 · instalator .exe';
 }
+document.querySelectorAll('#ostog button').forEach((b) => b.addEventListener('click', () => setOS(b.dataset.os)));
+setOS(isMac ? 'mac' : 'win');
 
 // --- models marquee
 const M = [['Qwen3 4B','2.5 GB · polecany','#5b4bff','#b4a6ff','Q'],['Gemma 3 4B','2.5 GB · polecany','#1a73e8','#8fd3ff','✦'],['Llama 3.2 3B','2.0 GB','#0668e1','#6fb2ff','L'],

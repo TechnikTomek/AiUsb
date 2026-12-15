@@ -26,6 +26,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Var
 .app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:56px 1fr;padding:0 20px 20px}
 .titlebar{-webkit-app-region:drag;display:flex;align-items:center;gap:12px;padding-left:76px}
 .win .titlebar{padding-left:4px}
+.fakechrome{position:fixed;top:0;z-index:4;display:flex;pointer-events:none}
+.fakechrome.mac{left:18px;top:19px;gap:8px}.fakechrome.mac i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25)}
+.fakechrome.winc{right:0}.fakechrome.winc i{width:46px;height:44px;display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px;font-family:"Segoe UI Symbol","Segoe UI",system-ui}
 .logo{width:30px;height:30px}
 .brand{font-weight:750;font-size:18px;letter-spacing:.2px}
 .brand b{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;color:transparent}
@@ -216,6 +219,12 @@ const CATALOG=[
  {id:'mistral-7b',family:'Mistral',name:'Mistral 7B v0.3',size:4.37,ram:16,desc:'Klasyk z Francji'},
  {id:'bielik-11b',family:'Bielik',name:'Bielik 11B v2.3',size:6.72,ram:16,desc:'Polski model od SpeakLeash 🇵🇱'}];
 let demoStep=()=>{}, demoAbort=false;
+if(!window.aiusb){ // preview / screenshots: draw the native window controls the real app gets from the OS
+  const c=document.createElement('div');
+  if(platform==='win32'){c.className='fakechrome winc';c.innerHTML='<i>&#x2014;</i><i>&#x2610;</i><i>&#x2715;</i>';}
+  else{c.className='fakechrome mac';c.innerHTML='<i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i>';}
+  document.body.appendChild(c);
+}
 const api=window.aiusb||{
   list:async()=>{await new Promise(r=>setTimeout(r,300));const w=platform==='win32';return[
     {id:w?'2':'disk4',name:'Kingston DataTraveler Exodia',vendor:'Kingston',size:64023257088,mounts:[w?'E:':'KINGSTON'],fs:'FAT32'},
