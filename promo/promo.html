@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>AiUsb — film promocyjny</title>
+<!-- Deterministic animation: window.render(t) draws the frame at time t (seconds).
+     promo/render.js steps t at 30 fps, screenshots each frame and encodes the MP4. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#060917;color:#f4f7ff;font-family:Inter,"Inter Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+#bg i{position:absolute;border-radius:50%;filter:blur(120px)}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.04) 45%,rgba(255,255,255,.09));
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14);backdrop-filter:blur(24px) saturate(170%)}
+.grad{background:linear-gradient(90deg,#7ef0ff,#a99bff 50%,#f39bff);-webkit-background-clip:text;color:transparent}
+#caption{left:0;right:0;top:64px;text-align:center;font-family:"Inter Display",Inter;font-weight:800;font-size:66px;letter-spacing:-2px}
+#caption small{display:block;font-size:26px;font-weight:500;letter-spacing:0;color:rgba(225,232,255,.7);margin-top:10px}
+
+/* laptop */
+#laptop{left:50%;top:0;width:1180px;margin-left:-590px;transform-origin:50% 100%}
+#lid{position:relative;width:1180px;height:730px;border-radius:34px 34px 10px 10px;background:linear-gradient(180deg,#2a2e45,#14172a);padding:26px;box-shadow:0 40px 90px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.25)}
+#screen{position:relative;width:100%;height:100%;border-radius:14px;overflow:hidden;background:#02030a}
+#cam{position:absolute;top:10px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#0b0d18;box-shadow:inset 0 0 0 1px #333a55}
+#base{position:relative;width:1400px;margin-left:-110px;height:34px;border-radius:4px 4px 30px 30px;background:linear-gradient(180deg,#c9cee0,#7d8399 60%,#4a4f66);box-shadow:0 30px 60px -10px rgba(0,0,0,.7)}
+#base::before{content:"";position:absolute;left:50%;top:0;width:220px;margin-left:-110px;height:12px;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#8a90a8,#b2b8cc)}
+#port{position:absolute;right:-3px;top:10px;width:10px;height:14px;border-radius:3px;background:#1a1d2c;box-shadow:inset 0 2px 3px rgba(0,0,0,.8)}
+
+/* screen content */
+#wall{position:absolute;inset:0}
+#wall i{position:absolute;border-radius:50%;filter:blur(70px)}
+.win{position:absolute;border-radius:22px;overflow:hidden}
+#drive{left:170px;top:120px;width:740px;height:420px}
+.wbar{height:54px;display:flex;align-items:center;gap:12px;padding:0 20px;font-weight:700;font-size:19px;border-bottom:1px solid rgba(255,255,255,.1)}
+.files{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:30px 26px}
+.file{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;font-size:15px;font-weight:600;padding:16px 8px;border-radius:18px;line-height:1.25}
+.file svg{width:78px;height:78px}
+#cursor{width:34px;height:34px;z-index:9;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+#boot{left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-size:22px;color:rgba(225,232,255,.8)}
+#chatwin{left:40px;top:34px;right:40px;bottom:34px;display:flex;flex-direction:column;padding:20px 26px}
+.chead{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;font-weight:800;font-size:21px}
+.pillm{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;padding:9px 16px;border-radius:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#4cf2a0;box-shadow:0 0 10px #4cf2a0}
+.msgs{flex:1;padding:26px 6px;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.me{align-self:flex-end;padding:14px 20px;border-radius:22px 22px 8px 22px;font-size:19px;background:linear-gradient(135deg,rgba(126,240,255,.36),rgba(169,155,255,.32))}
+.ai{align-self:flex-start;max-width:86%;padding:18px 22px;border-radius:22px 22px 22px 8px;font-size:18.5px;line-height:1.55}
+.think{display:inline-block;font-size:14px;color:rgba(225,232,255,.65);padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.08);margin-bottom:10px}
+.comp{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 20px;border-radius:22px;font-size:18px;color:rgba(255,255,255,.85)}
+.send{margin-left:auto;width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#7ef0ff,#a99bff 60%,#f39bff);display:grid;place-items:center;color:#081030;font-weight:900}
+.caret{display:inline-block;width:2px;height:22px;background:#fff;vertical-align:-4px;margin-left:2px}
+
+/* chips + features + outro */
+.chip{display:flex;align-items:center;gap:16px;padding:16px 26px 16px 16px;border-radius:26px;white-space:nowrap}
+.chip .ic{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-weight:900;font-size:26px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.chip b{display:block;font-size:26px}.chip small{font-size:17px;color:rgba(225,232,255,.65)}
+.feat{display:flex;align-items:center;gap:18px;padding:22px 32px 22px 22px;border-radius:30px;font-size:32px;font-weight:750}
+.feat .ic{width:70px;height:70px;border-radius:22px;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.feat .ic svg{width:36px;height:36px}
+#outro{left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#outro img{width:250px;height:250px;filter:drop-shadow(0 30px 60px rgba(120,100,255,.55))}
+#outro h1{font-family:"Inter Display",Inter;font-size:150px;font-weight:850;letter-spacing:-5px;line-height:1;margin-top:20px}
+#outro p{font-size:36px;color:rgba(225,232,255,.75);margin-top:16px}
+#outro .cta{margin-top:44px;display:flex;gap:18px;align-items:center}
+.btn{padding:22px 38px;border-radius:24px;font-size:30px;font-weight:800;color:#071028;background:linear-gradient(135deg,#7ef0ff,#a99bff 60%,#f39bff);box-shadow:0 20px 44px -10px rgba(120,150,255,.8),inset 0 1px 0 rgba(255,255,255,.8)}
+.url{padding:22px 30px;border-radius:24px;font-size:28px;font-weight:650}
+#flash{border-radius:50%;border:4px solid #7ef0ff;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bg" class="abs" style="inset:0"><i style="width:900px;height:900px;background:#3b5bff"></i><i style="width:800px;height:800px;background:#b44cff"></i><i style="width:760px;height:760px;background:#00d4c8"></i></div>
+
+<div id="caption" class="abs"></div>
+
+<div id="laptop" class="abs">
+  <div id="lid"><div id="cam"></div>
+    <div id="screen">
+      <div id="wall"><i style="width:600px;height:600px;background:#2747ff;left:-150px;top:-200px"></i><i style="width:560px;height:560px;background:#9b3cff;right:-160px;top:80px"></i><i style="width:500px;height:500px;background:#00b8b0;left:300px;bottom:-300px"></i></div>
+
+      <div id="drive" class="win glass">
+        <div class="wbar"><svg width="26" height="26" viewBox="0 0 64 64"><use href="#stick"/></svg>AIUSB <span style="margin-left:auto;font-size:15px;color:rgba(225,232,255,.6);font-weight:500">64 GB · exFAT</span></div>
+        <div class="files">
+          <div class="file" id="f1"><svg viewBox="0 0 48 48"><use href="#tileWin"/></svg>Start AiUsb<br>(Windows).bat</div>
+          <div class="file" id="f2"><svg viewBox="0 0 48 48"><use href="#tileMac"/></svg>Start AiUsb<br>(Mac).command</div>
+          <div class="file"><svg viewBox="0 0 48 48"><use href="#tileFolder"/></svg>aiusb</div>
+          <div class="file"><svg viewBox="0 0 48 48"><use href="#tileTxt"/></svg>Czytaj mnie.txt</div>
+        </div>
+      </div>
+
+      <div id="boot" class="abs">
+        <svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle id="bootarc" cx="60" cy="60" r="48" fill="none" stroke="url(#gRing)" stroke-width="10" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6" transform="rotate(-90 60 60)"/></svg>
+        <div>Uruchamiam silnik AI…</div>
+      </div>
+
+      <div id="chatwin" class="abs">
+        <div class="chead glass"><svg width="36" height="36" viewBox="0 0 64 64"><use href="#logo"/></svg><span>Ai<span class="grad">Usb</span></span>
+          <span style="font-size:13px;font-weight:600;color:#9ff5c9;background:rgba(80,230,160,.14);padding:4px 10px;border-radius:99px;margin-left:6px">● offline</span>
+          <div class="pillm glass"><span class="dot"></span>Qwen3 4B</div></div>
+        <div class="msgs"><div class="me" id="umsg"></div><div class="ai glass" id="amsg"><span class="think">💭 Myślenie</span><div id="atext"></div></div></div>
+        <div class="comp glass"><span id="typing"></span><span class="caret" id="caret"></span><span class="send">➜</span></div>
+      </div>
+
+      <svg id="cursor" class="abs" viewBox="0 0 24 24"><path d="M4 2l15 11-7 1 4 8-3 1-4-8-5 5z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+  <div id="base"><div id="port"></div></div>
+</div>
+
+<svg id="pen" class="abs" width="300" height="300" viewBox="0 0 64 64" style="overflow:visible"><use href="#stick"/><circle id="led" cx="32" cy="44" r="3.4" fill="#7ef0ff"/></svg>
+<div id="flash" class="abs"></div>
+
+<div id="appshot" class="abs glass" style="left:510px;top:300px;width:900px;padding:8px;border-radius:22px"><img src="../docs/img/darwin-app.png" style="width:100%;display:block;border-radius:15px"></div>
+<div id="chips" class="abs" style="inset:0"></div>
+<div id="feats" class="abs" style="left:0;right:0;top:560px;display:flex;justify-content:center;gap:28px"></div>
+
+<div id="outro" class="abs">
+  <img src="../build/icon.png" alt="">
+  <h1>Ai<span class="grad">Usb</span></h1>
+  <p>Twoje AI na pendrivie · Windows i macOS · za darmo</p>
+  <div class="cta"><div class="btn">Pobierz AiUsb</div><div class="url glass">techniktomek.github.io/AiUsb</div></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="gEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f6ff"/><stop offset=".5" stop-color="#9aa6c4"/><stop offset="1" stop-color="#dfe5f5"/></linearGradient>
+    <linearGradient id="gStick" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ef0ff"/><stop offset=".55" stop-color="#8b6bff"/><stop offset="1" stop-color="#f39bff"/></linearGradient>
+    <linearGradient id="gRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ef0ff"/><stop offset=".6" stop-color="#a99bff"/><stop offset="1" stop-color="#f39bff"/></linearGradient>
+    <linearGradient id="gW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#59c3ff"/><stop offset="1" stop-color="#0063d1"/></linearGradient>
+    <linearGradient id="gM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8cbe0"/><stop offset="1" stop-color="#3a3a4a"/></linearGradient>
+    <linearGradient id="gF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#f0a020"/></linearGradient>
+    <linearGradient id="gT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aeb6d0"/></linearGradient>
+    <symbol id="stick" viewBox="0 0 64 64">
+      <rect x="22" y="3" width="20" height="16" rx="3" fill="url(#gMetal)"/><rect x="26" y="8" width="4" height="4" rx="1" fill="#4b5578"/><rect x="34" y="8" width="4" height="4" rx="1" fill="#4b5578"/>
+      <rect x="14" y="16" width="36" height="42" rx="11" fill="url(#gStick)" opacity=".92"/><rect x="14" y="16" width="36" height="42" rx="11" fill="url(#gBody)"/>
+      <path d="M20 20h24a7 7 0 0 1 7 7v3c-8 4-30 4-38 0v-3a7 7 0 0 1 7-7z" fill="#fff" opacity=".38"/>
+      <rect x="14" y="16" width="36" height="42" rx="11" fill="none" stroke="url(#gEdge)" stroke-width="1.4"/>
+      <circle cx="32" cy="44" r="6.8" fill="none" stroke="#fff" stroke-opacity=".5"/>
+    </symbol>
+    <symbol id="logo" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="18" fill="url(#gRing)"/><rect x="2" y="2" width="60" height="30" rx="18" fill="#fff" opacity=".25"/>
+      <rect x="22" y="9" width="20" height="13" rx="3" fill="url(#gMetal)"/><rect x="16" y="21" width="32" height="35" rx="9" fill="#0d1440" opacity=".55"/><circle cx="32" cy="40" r="5" fill="#7ef0ff"/></symbol>
+    <symbol id="tileWin" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="14" fill="url(#gW)"/><path d="M2 16a14 14 0 0 1 14-14h16a14 14 0 0 1 14 14v4c-12 5-32 5-44 0z" fill="#fff" opacity=".3"/><path d="M19 15l14 9-14 9z" fill="#fff"/></symbol>
+    <symbol id="tileMac" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="14" fill="url(#gM)"/><path d="M2 16a14 14 0 0 1 14-14h16a14 14 0 0 1 14 14v4c-12 5-32 5-44 0z" fill="#fff" opacity=".3"/><path d="M19 15l14 9-14 9z" fill="#fff"/></symbol>
+    <symbol id="tileFolder" viewBox="0 0 48 48"><path d="M4 12a4 4 0 0 1 4-4h11l5 5h16a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="url(#gF)"/><path d="M4 18h40v6c-13 4-27 4-40 0z" fill="#fff" opacity=".3"/></symbol>
+    <symbol id="tileTxt" viewBox="0 0 48 48"><path d="M10 4h20l10 10v28a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="url(#gT)"/><path d="M15 22h18M15 28h18M15 34h12" stroke="#5b6488" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<script>
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3), eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, back=x=>{const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const lerp=(a,b,x)=>a+(b-a)*x;
+const fade=(t,a,b,f=.5)=>Math.min(seg(t,a,a+f),1-seg(t,b-f,b));
+
+const CAPS=[
+  [0.6,4.2,'Ai<span class="grad">Usb</span>','Twoje AI na pendrivie'],
+  [5.2,9.4,'Podłącz pendrive.','Do dowolnego komputera — Windows albo Mac'],
+  [9.6,13.6,'Kliknij dwa razy.','Start AiUsb — i to wszystko'],
+  [13.8,22.2,'Rozmawiaj z AI. <span class="grad">Offline.</span>','Wszystko dzieje się na Twoim komputerze'],
+  [22.6,27.2,'Najlepsze otwarte modele.','Wybierasz je w aplikacji AiUsb'],
+  [27.4,31.4,'Prywatnie. Bez chmury.','Bez kont, bez abonamentu, bez internetu'],
+];
+const MODELS=[['Qwen3 4B','2.5 GB','#5b4bff','#b4a6ff','Q'],['Gemma 3 4B','2.5 GB','#1a73e8','#8fd3ff','✦'],['Llama 3.2 3B','2.0 GB','#0668e1','#6fb2ff','L'],
+  ['Bielik 11B','po polsku','#dc143c','#ff9fb2','B'],['Phi-4 mini','2.5 GB','#00a4ef','#9ff0ff','φ'],['Mistral 7B','4.4 GB','#fa520f','#ffc25f','M'],['Gemma 3 12B','7.3 GB','#1a73e8','#8fd3ff','✦'],['Qwen3 8B','5.0 GB','#5b4bff','#b4a6ff','Q']];
+const CHIPPOS=[[110,300],[1500,280],[60,560],[1560,540],[120,820],[1500,800],[560,920],[1100,920]];
+$('chips').innerHTML=MODELS.map(([n,s,c1,c2,g],i)=>`<div class="chip glass abs" id="c${i}"><div class="ic" style="background:linear-gradient(135deg,${c2},${c1})">${g}</div><div><b>${n}</b><small>${s}</small></div></div>`).join('');
+const FEATS=[['100% prywatnie','#4cf2a0','#00b4d8','<rect x="6" y="11" width="12" height="10" rx="2.5" fill="#fff"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" stroke="#fff" stroke-width="2.4" fill="none"/>'],
+  ['Bez internetu','#7ef0ff','#5b6bff','<path d="M3 9a13 13 0 0 1 18 0M6.5 12.5a8 8 0 0 1 11 0M10 16a3 3 0 0 1 4 0" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M4 4l16 16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'],
+  ['Windows + Mac','#a99bff','#f39bff','<rect x="3" y="5" width="18" height="12" rx="2" stroke="#fff" stroke-width="2.4" fill="none"/><path d="M8 21h8M12 17v4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>']];
+$('feats').innerHTML=FEATS.map(([n,c1,c2,p],i)=>`<div class="feat glass" id="ft${i}"><div class="ic" style="background:linear-gradient(135deg,${c1},${c2})"><svg viewBox="0 0 24 24">${p}</svg></div>${n}</div>`).join('');
+
+const Q='Zaplanuj mi weekend w górach';
+const A=`Jasne! Oto plan na **weekend w Tatrach**:\n\n1. **Sobota** — wejście na Gubałówkę o wschodzie słońca, potem obiad w Zakopanem.\n2. **Niedziela** — Dolina Kościeliska i Jaskinia Mroźna, spokojnym tempem.\n\nSpakuj kurtkę przeciwdeszczową i wygodne buty. Chcesz listę rzeczy do zabrania?`;
+const md=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*\*[^*]*$/,'').replace(/\n/g,'<br>');
+
+function render(t){
+  // background
+  [...$('bg').children].forEach((b,i)=>{b.style.left=(i===0?-200:i===1?1250:600)+Math.sin(t/4+i*2)*120+'px';b.style.top=(i===0?-300:i===1?150:600)+Math.cos(t/5+i)*90+'px';b.style.opacity=.5});
+
+  // caption
+  const c=CAPS.find(([a,b])=>t>=a&&t<b);
+  const cap=$('caption');
+  if(c){const o=fade(t,c[0],c[1],.45);cap.innerHTML=c[2]+`<small>${c[3]}</small>`;cap.style.opacity=o;cap.style.transform=`translateY(${(1-eo(seg(t,c[0],c[0]+.6)))*24}px)`;}
+  else cap.style.opacity=0;
+  // intro caption is big and centered lower
+  if(c&&c[0]===0.6){cap.style.top='640px';cap.style.fontSize='120px';}else{cap.style.top='64px';cap.style.fontSize='64px';}
+
+  // laptop in / zoom out
+  const lin=eo(seg(t,4.2,5.6));
+  const lout=eio(seg(t,22.2,23.4));
+  const sc=lerp(1,.5,lout)*lerp(.92,1,lin);
+  const lap=$('laptop');
+  lap.style.top=lerp(1200,200,lin)+lerp(0,-40,lout)+'px';
+  lap.style.transform=`scale(${sc})`;
+  lap.style.opacity=(1-seg(t,22.6,23.4))*lin;
+  // laptop geometry (for the port): base top in page coords
+  const lapH=730+34, baseTop=parseFloat(lap.style.top)+lapH-(lapH-730)*sc - (lapH*(1-sc)) ; // transform-origin bottom
+  const lapTopPx=parseFloat(lap.style.top), bottomY=lapTopPx+lapH;
+  const portX=960+(1400/2-110+0)*sc - 0; // right part of base
+  const portRight=960+700*sc, portY=bottomY-17*sc; const PS=.5;
+
+  // pendrive: intro float -> side of laptop -> plug in
+  const pen=$('pen');
+  let px,py,ps,rot,po=1;
+  if(t<4.2){const a=eo(seg(t,0,1.4));px=960;py=lerp(700,430,a)+Math.sin(t*1.6)*12;ps=lerp(.6,1.5,a);rot=Math.sin(t*1.2)*6;po=a;}
+  else if(t<6){const a=eio(seg(t,4.2,6));px=lerp(960,portRight+300,a);py=lerp(430,portY,a);ps=lerp(1.5,PS,a);rot=lerp(0,-90,a);}
+  else{const a=eio(seg(t,6.4,7.5));px=lerp(portRight+300,portRight+92*PS,a);py=portY;ps=PS;rot=-90;}
+  if(t>22.2){po=1-seg(t,22.3,23)}
+  pen.style.left=px-150+'px';pen.style.top=py-150+'px';pen.style.transform=`rotate(${rot}deg) scale(${ps})`;pen.style.opacity=po;
+  $('led').setAttribute('opacity',t<7.5?.35:.6+.4*Math.abs(Math.sin(t*3)));
+  // click flash at the port
+  const fl=$('flash'),fa=seg(t,7.5,8.3);
+  fl.style.opacity=fa>0&&fa<1?(1-fa):0;const fr=20+fa*160;fl.style.width=fl.style.height=fr*2+'px';fl.style.left=portRight-fr+'px';fl.style.top=portY-fr+'px';
+
+  // screen states
+  const on=seg(t,7.6,8.2);
+  $('screen').style.background=on?'#0a0f2a':'#02030a';
+  $('wall').style.opacity=on;
+  const dr=$('drive');const dIn=back(seg(t,8.4,9.1)),dOut=seg(t,11.6,12);
+  dr.style.opacity=seg(t,8.4,8.8)*(1-dOut);dr.style.transform=`scale(${lerp(.85,1,dIn)*(1-dOut*.1)})`;
+  // cursor
+  const cur=$('cursor');
+  const ca=eio(seg(t,9.4,10.6));
+  cur.style.left=lerp(900,250,ca)+'px';cur.style.top=lerp(560,250,ca)+'px';cur.style.opacity=seg(t,9.2,9.5)*(1-seg(t,11.8,12));
+  const clickPulse=(t>10.9&&t<11.05)||(t>11.15&&t<11.3);
+  cur.style.transform=`scale(${clickPulse?.85:1})`;
+  $('f1').style.background=t>10.9?'rgba(126,240,255,.22)':'transparent';
+  $('f1').style.boxShadow=t>10.9?'inset 0 0 0 2px rgba(126,240,255,.7)':'none';
+  // boot
+  const bo=fade(t,11.8,13.8,.35);$('boot').style.opacity=bo;
+  $('bootarc').setAttribute('stroke-dashoffset',301.6*(1-eio(seg(t,12,13.4))));
+  // chat
+  const cw=$('chatwin');cw.style.opacity=seg(t,13.5,14);cw.style.transform=`translateY(${(1-eo(seg(t,13.5,14.2)))*30}px)`;
+  const typed=Math.floor(Q.length*seg(t,14.4,16.2));
+  const sent=t>16.5;
+  $('typing').textContent=sent?'Napisz wiadomość…':Q.slice(0,typed);
+  $('typing').style.opacity=sent?.5:1;
+  $('caret').style.opacity=sent?0:(Math.floor(t*2.2)%2?1:0);
+  const um=$('umsg');um.textContent=Q;um.style.opacity=sent?seg(t,16.5,16.8):0;um.style.transform=`translateY(${sent?(1-eo(seg(t,16.5,16.9)))*16:16}px)`;
+  const am=$('amsg');am.style.opacity=seg(t,17,17.3);
+  const n=Math.floor(A.length*eio(seg(t,17.6,21.8)));
+  $('atext').innerHTML=md(A.slice(0,n))+(t>17.6&&t<21.8?'<span class="caret" style="height:18px"></span>':'');
+
+  // model chips
+  MODELS.forEach((m,i)=>{const el=$('c'+i);const a=back(seg(t,22.9+i*.18,23.5+i*.18));const out=seg(t,26.9,27.4);
+    const [x,y]=CHIPPOS[i];el.style.left=x+Math.sin(t*.9+i)*10+'px';el.style.top=y+Math.cos(t*.8+i*1.7)*10+'px';
+    el.style.opacity=cl(a)*(1-out);el.style.transform=`scale(${lerp(.4,1,a)*(1-out*.2)})`;});
+  const ap=$('appshot');const aa=eo(seg(t,22.7,23.5)),ao=seg(t,26.9,27.4);ap.style.opacity=aa*(1-ao);ap.style.transform=`translateY(${(1-aa)*60}px) scale(${lerp(.9,1,aa)*(1-ao*.1)})`;
+  // feature pills
+  FEATS.forEach((f,i)=>{const el=$('ft'+i);const a=back(seg(t,27.7+i*.25,28.3+i*.25));const out=seg(t,31,31.5);
+    el.style.opacity=cl(a)*(1-out);el.style.transform=`translateY(${(1-cl(a))*40}px) scale(${lerp(.7,1,cl(a))})`;});
+  // outro
+  const oa=seg(t,31.6,32.4);const ou=$('outro');ou.style.opacity=oa;
+  ou.querySelector('img').style.transform=`scale(${lerp(.6,1,back(seg(t,31.6,32.5)))}) rotate(${Math.sin(t*1.2)*3}deg)`;
+  ou.querySelector('.cta').style.opacity=seg(t,32.6,33.2);
+  document.body.style.opacity=1-seg(t,35.4,36);
+}
+window.DURATION=36;
+window.render=render;
+render(Number(new URLSearchParams(location.search).get('t')||0));
+</script>
+</body>
+</html>
